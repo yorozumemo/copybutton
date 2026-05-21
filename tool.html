@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>出退勤連絡コピーツール</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter & Noto Sans JP -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background: radial-gradient(circle at top right, rgba(99, 102, 241, 0.05), transparent),
+                        radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.05), transparent),
+                        #f8fafc;
+            min-height: 100vh;
+        }
+    </style>
+</head>
+<body class="flex flex-col justify-between text-slate-800 antialiased">
+
+    <!-- メインコンテンツコンテナ -->
+    <main class="flex-grow flex items-center justify-center p-4 sm:p-6 md:p-8">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-200/50 border border-slate-100 overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-slate-200/80">
+            
+            <!-- カードヘッダー -->
+            <div class="bg-gradient-to-r from-brand-600 to-indigo-500 p-6 text-white relative overflow-hidden">
+                <div class="absolute -right-10 -top-10 w-32 h-32 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute -left-10 -bottom-10 w-24 h-24 bg-white/10 rounded-full blur-lg pointer-events-none"></div>
+                
+                <div class="relative z-10 flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-md">
+                        <i class="fa-solid fa-clipboard-check text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight">出退勤連絡コピーツール</h1>
+                        <p class="text-xs text-indigo-100 mt-0.5">本日の日付で連絡用テキストを生成</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <!-- 日付プレビューバッジ -->
+                <div class="flex items-center justify-between bg-slate-50 p-3 rounded-2xl border border-slate-100">
+                    <div class="flex items-center space-x-2">
+                        <span class="flex h-3 w-3 relative">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                        </span>
+                        <span class="text-sm font-medium text-slate-600">本日の日付:</span>
+                    </div>
+                    <span id="currentDateBadge" class="text-base font-bold text-brand-600 bg-brand-50 px-3 py-1 rounded-lg">
+                        --/--
+                    </span>
+                </div>
+
+                <!-- 名前入力フォーム -->
+                <div id="formSection" class="space-y-4">
+                    <div class="space-y-2">
+                        <label for="username" class="block text-sm font-semibold text-slate-700">お名前を入力してください</label>
+                        <div class="relative rounded-2xl shadow-sm">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                <i class="fa-regular fa-user text-slate-400"></i>
+                            </div>
+                            <input type="text" id="username" name="username" 
+                                class="block w-full pl-11 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 focus:bg-white transition-all duration-200 text-base" 
+                                placeholder="例：山田 太郎">
+                        </div>
+                    </div>
+
+                    <button id="generateBtn" 
+                        class="w-full bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-semibold py-3.5 px-6 rounded-2xl transition-all duration-200 shadow-md shadow-brand-200 hover:shadow-lg hover:shadow-brand-300 flex items-center justify-center space-x-2">
+                        <span>ボタンを生成する</span>
+                        <i class="fa-solid fa-arrow-right text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- コピーボタンエリア（初期状態は非表示） -->
+                <div id="buttonSection" class="space-y-4 hidden animate-fadeIn">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-2 text-slate-700">
+                            <i class="fa-solid fa-circle-user text-brand-500 text-lg"></i>
+                            <span id="displayName" class="font-bold text-base"></span>さん
+                        </div>
+                        <button id="editBtn" class="text-xs text-slate-400 hover:text-brand-600 flex items-center space-x-1 transition-colors">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                            <span>名前を変更する</span>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 gap-3 pt-2">
+                        <!-- 出社ボタン -->
+                        <button id="copyAttendanceBtn" 
+                            class="group relative w-full bg-white hover:bg-emerald-50 border-2 border-slate-200 hover:border-emerald-200 text-slate-800 p-4 rounded-2xl transition-all duration-200 flex flex-col items-start space-y-1 hover:shadow-md">
+                            <div class="flex justify-between w-full items-center">
+                                <span class="text-xs font-bold text-slate-400 tracking-wider uppercase group-hover:text-emerald-600">出社用テキスト</span>
+                                <span class="bg-emerald-100 text-emerald-700 text-xs font-bold px-2.5 py-1 rounded-full flex items-center space-x-1">
+                                    <i class="fa-solid fa-door-open"></i>
+                                    <span>出社</span>
+                                </span>
+                            </div>
+                            <div id="attendanceText" class="text-base font-bold text-slate-700 group-hover:text-slate-900 mt-1">
+                                --/-- 名前 出社
+                            </div>
+                            <div class="text-xs text-slate-400 flex items-center space-x-1 mt-2">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>クリックしてクリップボードにコピー</span>
+                            </div>
+                        </button>
+
+                        <!-- 退社ボタン -->
+                        <button id="copyLeavingBtn" 
+                            class="group relative w-full bg-white hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-200 text-slate-800 p-4 rounded-2xl transition-all duration-200 flex flex-col items-start space-y-1 hover:shadow-md">
+                            <div class="flex justify-between w-full items-center">
+                                <span class="text-xs font-bold text-slate-400 tracking-wider uppercase group-hover:text-amber-600">退社用テキスト</span>
+                                <span class="bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full flex items-center space-x-1">
+                                    <i class="fa-solid fa-door-closed"></i>
+                                    <span>退社</span>
+                                </span>
+                            </div>
+                            <div id="leavingText" class="text-base font-bold text-slate-700 group-hover:text-slate-900 mt-1">
+                                --/-- 名前 退社
+                            </div>
+                            <div class="text-xs text-slate-400 flex items-center space-x-1 mt-2">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>クリックしてクリップボードにコピー</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 使い方ガイド -->
+                <div class="text-center">
+                    <p class="text-xs text-slate-400">
+                        <i class="fa-regular fa-lightbulb text-amber-500 mr-1"></i>
+                        名前を保存すると、次回からはこのページを開くだけでボタンが表示されます。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="py-4 text-center text-xs text-slate-400">
+        <p>&copy; 2026 出退勤連絡コピーツール. All Rights Reserved.</p>
+    </footer>
+
+    <!-- トースト通知システム -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md text-white px-6 py-3 rounded-full shadow-2xl flex items-center space-x-3 text-sm font-medium transform translate-y-24 opacity-0 transition-all duration-300 z-50 pointer-events-none">
+        <div class="w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-check text-xs"></i>
+        </div>
+        <span id="toastMessage">コピーしました！</span>
+    </div>
+
+    <!-- 非表示の textarea (安全なコピー用) -->
+    <textarea id="copyBuffer" class="absolute left-[-9999px] top-[-9999px]" readonly></textarea>
+
+    <script>
+        // DOM要素の取得
+        const currentDateBadge = document.getElementById('currentDateBadge');
+        const formSection = document.getElementById('formSection');
+        const buttonSection = document.getElementById('buttonSection');
+        const usernameInput = document.getElementById('username');
+        const generateBtn = document.getElementById('generateBtn');
+        const displayName = document.getElementById('displayName');
+        const editBtn = document.getElementById('editBtn');
+        
+        const copyAttendanceBtn = document.getElementById('copyAttendanceBtn');
+        const copyLeavingBtn = document.getElementById('copyLeavingBtn');
+        
+        const attendanceText = document.getElementById('attendanceText');
+        const leavingText = document.getElementById('leavingText');
+        
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const copyBuffer = document.getElementById('copyBuffer');
+
+        // アプリ起動時の初期化
+        window.onload = function() {
+            initApp();
+        };
+
+        function initApp() {
+            // 本日の日付をフォーマットして設定 (月/日)
+            const todayStr = getFormattedDate();
+            currentDateBadge.textContent = todayStr;
+
+            // ローカルストレージから名前をロード
+            const savedName = localStorage.getItem('attendance_tool_username');
+            
+            if (savedName) {
+                // 保存された名前がある場合はボタンセクションを表示
+                showActionButtons(savedName, todayStr);
+            } else {
+                // 保存された名前がない場合は入力フォームを表示
+                showInputForm();
+            }
+
+            // イベントリスナー登録
+            generateBtn.addEventListener('click', handleGenerate);
+            editBtn.addEventListener('click', handleEdit);
+            copyAttendanceBtn.addEventListener('click', () => copyToClipboard(attendanceText.textContent, '出社用テキストをコピーしました'));
+            copyLeavingBtn.addEventListener('click', () => copyToClipboard(leavingText.textContent, '退社用テキストをコピーしました'));
+
+            // Enterキーでも生成できるようにする
+            usernameInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    handleGenerate();
+                }
+            });
+        }
+
+        // 日付を「月/日」の形式で取得
+        function getFormattedDate() {
+            const now = new Date();
+            const month = now.getMonth() + 1; // 0-indexed
+            const date = now.getDate();
+            return `${month}/${date}`;
+        }
+
+        // ボタンの生成アクション
+        function handleGenerate() {
+            const name = usernameInput.value.trim();
+            if (!name) {
+                showToast('お名前を入力してください。', 'warning');
+                usernameInput.focus();
+                return;
+            }
+
+            // ローカルストレージへ保存
+            localStorage.setItem('attendance_tool_username', name);
+            
+            // UIをアクションボタン表示に変更
+            const todayStr = getFormattedDate();
+            showActionButtons(name, todayStr);
+            showToast('名前を保存し、ボタンを作成しました！');
+        }
+
+        // 名前の編集アクション
+        function handleEdit() {
+            const currentSaved = localStorage.getItem('attendance_tool_username') || '';
+            usernameInput.value = currentSaved;
+            showInputForm();
+            setTimeout(() => usernameInput.focus(), 100);
+        }
+
+        // ボタンセクションの表示
+        function showActionButtons(name, dateStr) {
+            displayName.textContent = name;
+            
+            // コピー対象のテキストを設定
+            attendanceText.textContent = `${dateStr} ${name} 出社`;
+            leavingText.textContent = `${dateStr} ${name} 退社`;
+
+            // アニメーション効果を与えて切り替え
+            formSection.classList.add('hidden');
+            buttonSection.classList.remove('hidden');
+            buttonSection.classList.add('animate-fadeIn');
+        }
+
+        // 入力フォームの表示
+        function showInputForm() {
+            buttonSection.classList.add('hidden');
+            formSection.classList.remove('hidden');
+        }
+
+        // クリップボードへコピーする関数
+        function copyToClipboard(text, successMessage) {
+            // テキストエリアにセットして全選択し、コピーを試みる（iFrame対応の確実な方法）
+            copyBuffer.value = text;
+            copyBuffer.select();
+            copyBuffer.setSelectionRange(0, 99999); // モバイル対応
+
+            let isSuccessful = false;
+            try {
+                isSuccessful = document.execCommand('copy');
+            } catch (err) {
+                isSuccessful = false;
+            }
+
+            // 代替案としてModern Clipboard APIも並行して試す
+            if (!isSuccessful && navigator.clipboard) {
+                navigator.clipboard.writeText(text)
+                    .then(() => {
+                        showToast(successMessage);
+                    })
+                    .catch(() => {
+                        showToast('コピーに失敗しました。手動で選択してコピーしてください。', 'error');
+                    });
+            } else if (isSuccessful) {
+                showToast(successMessage);
+            } else {
+                showToast('コピーに失敗しました。手動でコピーしてください。', 'error');
+            }
+        }
+
+        // トースト通知を表示する関数
+        let toastTimeout;
+        function showToast(message, type = 'success') {
+            clearTimeout(toastTimeout);
+            
+            toastMessage.textContent = message;
+            
+            // タイプのカスタマイズ
+            const iconContainer = toast.querySelector('div');
+            const icon = iconContainer.querySelector('i');
+            
+            if (type === 'success') {
+                iconContainer.className = "w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center";
+                icon.className = "fa-solid fa-check text-xs";
+            } else if (type === 'warning') {
+                iconContainer.className = "w-6 h-6 bg-amber-500 rounded-full flex items-center justify-center";
+                icon.className = "fa-solid fa-exclamation text-xs";
+            } else {
+                iconContainer.className = "w-6 h-6 bg-rose-500 rounded-full flex items-center justify-center";
+                icon.className = "fa-solid fa-xmark text-xs";
+            }
+
+            // トーストを表示
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            // 3秒後に消す
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+
+    <!-- Tailwind用のシンプルなフェードインアニメーション定義 -->
+    <style>
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</body>
+</html>
